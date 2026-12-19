@@ -1,0 +1,8 @@
+*.iml
+.gradle
+build/
+local.properties
+.idea
+app/build
+app/.cxx
+app/src/main/cpp/llama.cpp/

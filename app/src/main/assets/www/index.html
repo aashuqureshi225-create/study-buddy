@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<title>Study Buddy Agent</title>
+<style>
+:root{
+  --bg:#0e0f13;
+  --surface:#16181f;
+  --surface-2:#1e2029;
+  --surface-3:#272a36;
+  --border:rgba(255,255,255,0.08);
+  --text:#e8eaed;
+  --muted:#9aa0a6;
+  --gem-1:#8ab4f8;
+  --gem-2:#c58af9;
+  --gem-3:#78d9ec;
+  --danger:#f28b82;
+  --ok:#81c995;
+  --user-bubble:#1f2433;
+  --radius-xl:24px;
+  --radius-lg:18px;
+  --radius-md:14px;
+}
+*{
+  box-sizing:border-box;margin:0;padding:0;
+  font-family:"Google Sans",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);display:flex;height:100dvh;overflow:hidden}
+input,textarea,select,.m,.m pre,.m code,.m b{user-select:text;-webkit-user-select:text}
+body::before{
+  content:"";position:fixed;inset:-20% -10% auto -10%;height:45vh;
+  background:radial-gradient(ellipse at 50% 0%,rgba(138,180,248,0.12),rgba(197,138,249,0.07) 45%,transparent 72%);
+  pointer-events:none;z-index:0;
+}
+
+/* Sidebar */
+.sidebar{
+  width:276px;flex:none;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:90;transition:transform .24s cubic-bezier(.2,.8,.2,1);
+}
+.sb-top{display:flex;align-items:center;justify-content:space-between;padding:14px;gap:8px}
+.brand{display:flex;align-items:center;gap:10px}
+.spark{
+  width:28px;height:28px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gem-1),var(--gem-2));
+  display:grid;place-items:center;color:#0e0f13;font-weight:800;font-size:0.95rem;
+}
+.brand b{font-size:0.98rem;font-weight:600}
+.new-chat-btn{
+  margin:0 12px 10px;width:calc(100% - 24px);display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);
+  color:var(--text);font-size:0.86rem;font-weight:500;cursor:pointer;
+}
+.new-chat-btn:hover{background:var(--surface-3)}
+.sb-label{padding:8px 18px 6px;font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.chat-list{flex:1;overflow-y:auto;padding:0 10px 10px;display:flex;flex-direction:column;gap:3px}
+.chat-item{
+  padding:10px 12px;border-radius:999px;font-size:0.84rem;color:var(--muted);
+  cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.chat-item:hover{background:var(--surface-2);color:var(--text)}
+.chat-item.active{background:rgba(138,180,248,0.14);color:#d2e3fc;font-weight:500}
+.sb-nav{border-top:1px solid var(--border);padding:8px 10px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.sb-nav button{
+  background:none;border:none;color:var(--muted);padding:8px 2px;border-radius:12px;
+  font-size:0.65rem;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;
+}
+.sb-nav button.on{background:var(--surface-2);color:var(--gem-1)}
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(2px);z-index:80}
+.backdrop.show{display:block}
+
+/* Main */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;z-index:1}
+header{
+  min-height:58px;padding:6px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  background:rgba(14,15,19,0.78);backdrop-filter:blur(16px);flex:none;
+}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;border:1px solid transparent;
+  background:transparent;color:var(--text);font-size:1rem;cursor:pointer;
+  display:grid;place-items:center;flex:none;transition:background .15s;
+}
+.icon-btn:hover{background:var(--surface-2)}
+.icon-btn.on{background:rgba(242,139,130,0.2);color:var(--danger);box-shadow:0 0 0 2px rgba(242,139,130,0.35)}
+.hdr-meta{display:flex;flex-direction:column;min-width:90px;max-width:170px}
+.hdr-title{font-size:0.92rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-sub{font-size:0.66rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model-sel{
+  max-width:150px;padding:5px 10px;border-radius:999px;font-size:0.72rem;
+  background:var(--surface-2);border:1px solid var(--border);color:var(--text);outline:none;
+}
+.auto-pill{
+  padding:5px 10px;border-radius:999px;font-size:0.7rem;font-weight:600;cursor:pointer;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--muted);flex:none;
+}
+.auto-pill.on{border-color:rgba(120,217,236,0.45);background:rgba(120,217,236,0.14);color:var(--gem-3)}
+.live-btn{
+  padding:5px 10px;border-radius:999px;font-size:0.72rem;font-weight:600;cursor:pointer;
+  border:1px solid rgba(138,180,248,0.35);background:rgba(138,180,248,0.12);color:var(--gem-1);
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+}
+.live-btn.active{background:rgba(242,139,130,0.2);border-color:rgba(242,139,130,0.5);color:var(--danger)}
+.sp{flex:1}
+
+/* Live Overlay */
+.live-overlay{
+  display:none;position:fixed;inset:0;z-index:120;
+  background:radial-gradient(circle at 50% 40%,rgba(138,180,248,0.18),rgba(14,15,19,0.97) 65%);
+  backdrop-filter:blur(18px);flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;
+}
+.live-overlay.show{display:flex}
+.orb{
+  width:118px;height:118px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--gem-1),var(--gem-2),var(--gem-3),var(--gem-1));
+  box-shadow:0 0 50px rgba(138,180,248,0.45);
+  animation:spin 4s linear infinite,breathe 2.2s ease-in-out infinite;
+}
+.orb.speaking{animation:spin 1.6s linear infinite,breathe 0.7s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{scale:1}50%{scale:1.09}}
+.live-state{font-size:1.15rem;font-weight:600}
+.live-cap{max-width:520px;font-size:0.9rem;color:var(--muted);min-height:44px;line-height:1.5}
+
+.pn{display:none;flex:1;min-height:0;overflow-y:auto}
+.pn.on{display:flex;flex-direction:column}
+#p-chat{overflow:hidden}
+
+#cb{flex:1;min-height:0;overflow-y:auto;padding:20px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.msg-row{width:100%;max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.m.user{
+  align-self:flex-end;max-width:82%;background:var(--user-bubble);
+  border:1px solid rgba(138,180,248,0.18);color:var(--text);
+  padding:12px 18px;border-radius:20px 20px 6px 20px;font-size:0.94rem;line-height:1.55;
+  white-space:pre-wrap;word-break:break-word;
+}
+.ai-wrap{display:flex;align-items:flex-start;gap:12px}
+.ai-avatar{
+  width:28px;height:28px;border-radius:50%;flex:none;margin-top:2px;
+  background:linear-gradient(135deg,var(--gem-1),var(--gem-2),var(--gem-3));
+  display:grid;place-items:center;color:#0e0f13;font-size:0.85rem;font-weight:700;
+}
+.m.ai{flex:1;min-width:0;color:var(--text);font-size:0.95rem;line-height:1.68;white-space:pre-wrap;word-break:break-word}
+.m.tool{padding-left:40px;font-size:0.72rem;color:var(--gem-3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.m pre{background:#12141b;border:1px solid var(--border);padding:12px;border-radius:14px;overflow-x:auto;margin:8px 0;font-size:0.82rem}
+.m code{background:var(--surface-2);padding:2px 6px;border-radius:6px;font-size:0.86em}
+.action-card{
+  margin-left:40px;background:var(--surface-2);border:1px solid rgba(138,180,248,0.32);
+  border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+
+.hero{margin:auto;width:100%;max-width:680px;padding:24px 12px;display:flex;flex-direction:column;gap:16px}
+.hero-title{
+  font-size:clamp(1.65rem,4vw,2.35rem);font-weight:500;letter-spacing:-0.025em;line-height:1.15;
+  background:linear-gradient(90deg,var(--gem-1),var(--gem-2),var(--gem-3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-sub{color:var(--muted);font-size:0.92rem;line-height:1.5}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.prompt-card{
+  text-align:left;background:var(--surface);border:1px solid var(--border);
+  border-radius:18px;padding:14px;color:var(--text);font-size:0.84rem;line-height:1.4;cursor:pointer;
+}
+.prompt-card:hover{background:var(--surface-2);border-color:rgba(138,180,248,0.3)}
+
+.dock{padding:0 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 78%,transparent);flex:none}
+.dock-inner{
+  width:100%;max-width:780px;margin:0 auto;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:var(--radius-xl);
+  padding:10px 12px 10px 16px;display:flex;flex-direction:column;gap:8px;
+}
+.comp-row{display:flex;align-items:center;gap:8px}
+.comp-row input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:0.95rem;min-width:0;padding:6px 2px}
+.send-btn{
+  width:38px;height:38px;border-radius:50%;border:none;flex:none;
+  background:linear-gradient(135deg,var(--gem-1),var(--gem-2));
+  color:#0e0f13;font-size:1rem;font-weight:700;cursor:pointer;display:grid;place-items:center;
+}
+.dock-foot{text-align:center;font-size:0.68rem;color:var(--muted);margin-top:6px}
+
+.panel-wrap{width:100%;max-width:780px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:0.78rem;color:var(--gem-1);text-transform:uppercase;letter-spacing:.07em}
+input,textarea,select{
+  width:100%;background:var(--surface-2);border:1px solid var(--border);
+  color:var(--text);padding:10px 12px;border-radius:var(--radius-md);font-size:0.88rem;outline:none;
+}
+.b{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 14px;font-size:0.8rem;cursor:pointer;flex:none;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.b:hover{background:var(--surface-3)}
+.b.p{background:linear-gradient(135deg,var(--gem-1),var(--gem-2));color:#0e0f13;border:none;font-weight:600}
+.b.danger{background:rgba(242,139,130,0.2);border-color:rgba(242,139,130,0.45);color:var(--danger)}
+.row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}
+.it{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:11px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:0.84rem}
+.mu{color:var(--muted);font-size:0.74rem;line-height:1.45}
+.tag{background:rgba(138,180,248,0.18);color:var(--gem-1);border-radius:999px;padding:2px 8px;font-size:0.66rem;font-weight:600}
+.ok{color:var(--gem-3);font-size:0.8rem;min-height:16px}
+.cmd-box{background:#0b0c10;border:1px solid var(--border);border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:0.76rem;color:var(--gem-3);word-break:break-all}
+
+.mobile-tabs{display:none}
+@media (max-width:820px){
+  .sidebar{position:fixed;inset:0 auto 0 0;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sb-nav{display:none}
+  .mobile-tabs{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--border);background:var(--surface);
+    padding-bottom:env(safe-area-inset-bottom);flex:none;z-index:50;
+  }
+  .mobile-tabs button{background:none;border:none;color:var(--muted);padding:8px 2px;font-size:0.64rem;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+  .mobile-tabs button.on{color:var(--gem-1)}
+}
+.pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8ab4f8,#c58af9);transition:width .3s}
+</style>
+</head>
+<body>
+
+<div class="backdrop" id="backdrop"></div>
+
+<div class="live-overlay" id="liveOverlay">
+  <div class="orb" id="liveOrb"></div>
+  <div class="live-state" id="liveState">Sun raha hoon...</div>
+  <div class="live-cap" id="liveCaption">Bolo — main jawab dekar phir se sununga.</div>
+  <button class="b danger" id="endLiveBtn" style="padding:12px 28px;font-size:0.9rem">✕ End Live</button>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sb-top">
+    <div class="brand"><div class="spark">✦</div><b>Agent</b></div>
+    <button class="icon-btn" id="closeSb" title="Close">✕</button>
+  </div>
+  <button class="new-chat-btn" id="newChat"><span>＋</span> Naya Chat</button>
+  <div class="sb-label">Recent</div>
+  <div class="chat-list" id="recentChats"></div>
+  <div class="sb-nav" data-nav>
+    <button class="on" data-t="chat"><span>💬</span>Chat</button>
+    <button data-t="slides"><span>📽️</span>Slides</button>
+    <button data-t="models"><span>📦</span>Models</button>
+    <button data-t="set"><span>⚙️</span>Setup</button>
+  </div>
+</aside>
+
+<div class="main">
+  <header>
+    <button class="icon-btn" id="openSb" title="Menu">☰</button>
+    <div class="hdr-meta">
+      <div class="hdr-title" id="chatTitle">Naya Chat</div>
+      <div class="hdr-sub" id="st">Ready</div>
+    </div>
+    <div class="sp"></div>
+    <button class="auto-pill on" id="autoModeBtn" title="Auto model routing">Auto</button>
+    <select class="model-sel" id="hdrModelSel" title="Switch AI model"></select>
+    <button class="live-btn" id="liveModeBtn" title="Hands-free live voice chat">🎙 Live</button>
+    <button class="icon-btn" id="vo" title="Voice output">🔊</button>
+  </header>
+
+  <section id="p-chat" class="pn on">
+    <div id="cb"></div>
+    <div class="dock">
+      <div class="dock-inner">
+        <div class="comp-row">
+          <input id="in" placeholder="PPT banao, Excel banao, call/WhatsApp bhejo, ya kuch pucho...">
+          <button class="icon-btn" id="mic" title="Voice input">🎤</button>
+          <button class="send-btn" id="send" title="Send">➤</button>
+        </div>
+      </div>
+      <div class="dock-foot">Auto Routing • Live Voice • PPT/Excel Blob Download • Offline GGUF</div>
+    </div>
+  </section>
+
+  <section id="p-slides" class="pn">
+    <div class="panel-wrap">
+      <div class="card">
+        <h3>📽️ AI Presentation Maker / Slide Generator</h3>
+        <input id="pptTopic" placeholder="e.g. Digital India & Postal Services">
+        <div class="row wrap">
+          <input id="pptCount" type="number" min="3" max="15" value="6" style="max-width:120px">
+          <select id="pptTheme" style="max-width:160px">
+            <option value="dark">Dark Modern</option>
+            <option value="indigo">Indigo Accent</option>
+            <option value="clean">Clean Light</option>
+          </select>
+          <button class="b p" id="genPptBtn">Generate .PPTX</button>
+        </div>
+        <div id="pptCardSlot"></div>
+        <div class="ok" id="pptStatus"></div>
+      </div>
+
+      <div class="card">
+        <h3>📊 Quick Excel (.xlsx) Generator</h3>
+        <input id="xlsTopic" placeholder="e.g. Monthly shop sales tracker (6 rows)">
+        <button class="b p" id="genXlsBtn">Generate .XLSX</button>
+        <div id="xlsCardSlot"></div>
+        <div class="ok" id="xlsStatus"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-models" class="pn">
+    <div class="panel-wrap">
+      <div class="card">
+        <h3>🧠 On-device engine (llama.cpp)</h3>
+        <div class="mu" id="engStatus"></div>
+        <div class="row wrap">
+          <span class="mu">Context</span><select id="ctxSel" style="max-width:110px"><option value="1024">1024</option><option value="2048">2048</option></select>
+          <span class="mu">Threads</span><input id="thrIn" type="number" min="0" max="8" placeholder="0=auto" style="max-width:90px">
+        </div>
+        <label class="row mu" style="gap:8px"><input type="checkbox" id="prefLocal" style="width:auto"> Auto mode: chhote sawal on-device model par (agar loaded ho)</label>
+      </div>
+      <div class="card"><h3>📦 Installed models</h3><div id="instModels" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      <div class="card"><h3>⬇ Recommended (one tap)</h3><div id="recModels" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      <div class="card">
+        <h3>🔎 Search Hugging Face (GGUF)</h3>
+        <div class="row"><input id="hfQuery" placeholder="e.g. Qwen2.5-1.5B-Instruct"><button class="b p" id="hfSearchBtn">Search</button></div>
+        <div class="ok" id="hfStatus"></div>
+        <div id="hfResults" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-set" class="pn">
+    <div class="panel-wrap">
+      <div class="card">
+        <h3>🔌 AI Providers</h3>
+        <div id="pl" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="card">
+        <h3>Model jodo</h3>
+        <select id="pre"></select>
+        <select id="pkd">
+          <option value="chat">💬 Cloud Chat</option>
+          <option value="code">💻 Coding</option>
+        </select>
+        <input id="pb" placeholder="Base URL">
+        <input id="pm" placeholder="Model name">
+        <input id="pk" type="password" placeholder="API key (offline ke liye optional)">
+        <button class="b p" id="ps">Save Provider</button>
+        <div class="ok" id="pst"></div>
+      </div>
+      <div class="card">
+        <h3>💾 Backup</h3>
+        <div class="row wrap">
+          <button class="b" id="ex">Export</button>
+          <label class="b">Import<input type="file" id="im" accept=".json" hidden></label>
+          <button class="b" id="cc">Clear Chat</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="mobile-tabs" data-nav>
+    <button class="on" data-t="chat"><span>💬</span>Chat</button>
+    <button data-t="slides"><span>📽️</span>Slides</button>
+    <button data-t="models"><span>📦</span>Models</button>
+    <button data-t="set"><span>⚙️</span>Setup</button>
+  </div>
+</div>
+
+<script>
+const KEY = "agent_auto_v5", $ = id => document.getElementById(id);
+const PRESETS = {
+  "Gemini · Chat": { vendor: "Gemini", kind: "chat", base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.5-flash-lite" },
+  "NVIDIA · Chat": { vendor: "NVIDIA", kind: "chat", base: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b" },
+  "NVIDIA · Coder": { vendor: "NVIDIA", kind: "code", base: "https://integrate.api.nvidia.com/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b" },
+  "OpenAI · Chat": { vendor: "OpenAI", kind: "chat", base: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  "Groq · Chat": { vendor: "Groq", kind: "chat", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" }
+};
+const RECOMMENDED = [
+  { name: "Qwen2.5-1.5B-Instruct", repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", file: "qwen2.5-1.5b-instruct-q4_k_m.gguf", size: "~1.1 GB", ram: "4-6 GB RAM" },
+  { name: "Qwen2.5-0.5B-Instruct", repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", file: "qwen2.5-0.5b-instruct-q4_k_m.gguf", size: "~490 MB", ram: "3-4 GB RAM" }
+];
+const D = { providers: [], voiceOut: true, autoMode: true, selectedId: "", chats: [], activeChatId: null, ctx: 2048, threads: 0, maxTok: 512, preferLocal: false, localModel: "" };
+let S = Object.assign(structuredClone(D), JSON.parse(localStorage.getItem(KEY) || "{}"));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = t => esc(t).replace(/```(?:\w+\n)?([\s\S]*?)```/g, "<pre>$1</pre>").replace(/`([^\n`]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+
+// ===================== Native layer (on-device engine, CORS-free HTTP, voice, export) =====================
+const N = window.NativeLLM || null;
+const H = {}; let _seq = 0;
+const TERM = new Set(["done", "error", "loaded", "saved", "result", "cancelled", "final"]);
+window.NativeCb = (id, ev) => { const h = H[id]; if (h) h(ev); };
+function ncall(m, args, onEv) {
+  const id = "c" + (++_seq);
+  const p = new Promise((res, rej) => {
+    H[id] = ev => {
+      if (onEv) onEv(ev);
+      if (ev.type === "error") { delete H[id]; rej(new Error(ev.message)); }
+      else if (TERM.has(ev.type)) { delete H[id]; res(ev); }
+    };
+    try { N[m](...args, id); } catch (e) { delete H[id]; rej(e); }
+  });
+  p.id = id; return p;
+}
+let NI = {}, NMODELS = [], _nt = 0;
+function refreshNative(force) {
+  if (!N) return; const n = Date.now(); if (!force && n - _nt < 2500) return; _nt = n;
+  try { NI = JSON.parse(N.deviceInfo()); NMODELS = JSON.parse(N.listModels()); } catch (e) {}
+}
+// Every https fetch goes through native HTTP: no CORS errors for NVIDIA/OpenAI/Hugging Face.
+const _fetch = window.fetch.bind(window);
+window.fetch = (url, opts = {}) => {
+  const u = String(url);
+  if (!N || !/^https?:\/\//i.test(u)) return _fetch(url, opts);
+  return new Promise((resolve, reject) => {
+    const sig = opts.signal;
+    if (sig && sig.aborted) return reject(new DOMException("Aborted", "AbortError"));
+    const p = ncall("httpRequest", [JSON.stringify({ url: u, method: opts.method || "GET", headers: opts.headers || {}, body: opts.body == null ? null : String(opts.body) })], null);
+    if (sig) sig.addEventListener("abort", () => { try { N.cancelHttp(p.id); } catch (e) {} reject(new DOMException("Aborted", "AbortError")); });
+    p.then(ev => resolve(new Response(ev.body, { status: ev.status, headers: { "Content-Type": ev.ctype || "application/json" } }))).catch(reject);
+  });
+};
+// Speech recognition backed by Android's SpeechRecognizer (WebView has none)
+class NativeSR {
+  constructor() { this.lang = "hi-IN"; this.active = false; }
+  start() {
+    if (this.active) return; this.active = true;
+    const fin = () => { if (!this.active) return; this.active = false; this.onend && this.onend(); };
+    const mk = (t, f) => { const r = [{ transcript: t }]; r.isFinal = f; return { resultIndex: 0, results: [r] }; };
+    ncall("startListening", [this.lang || "hi-IN"], ev => {
+      if (ev.type === "ready") this.onstart && this.onstart();
+      else if (ev.type === "partial" && ev.text) this.onresult && this.onresult(mk(ev.text, false));
+      else if (ev.type === "final") { if (ev.text) this.onresult && this.onresult(mk(ev.text, true)); fin(); }
+    }).catch(e => { if (e.message === "perm") { alert("Microphone permission allow karo, phir dobara dabao."); try { stopLiveMode(); } catch (x) {} } fin(); });
+  }
+  stop() { try { N.stopListening(); } catch (e) {} if (this.active) { this.active = false; this.onend && this.onend(); } }
+}
+const NATIVE_PROV = { id: "native_local", name: "On-device", kind: "offline", native: true, base: "native://", key: "local" };
+function localProv() {
+  if (!N) return null; refreshNative();
+  return NMODELS.some(m => !m.partial) ? { ...NATIVE_PROV, model: NI.loaded || S.localModel || "GGUF" } : null;
+}
+const allProviders = () => { const l = localProv(); return l ? [...S.providers, l] : S.providers; };
+async function ensureNativeLoaded() {
+  refreshNative(true);
+  const full = NMODELS.filter(m => !m.partial);
+  if (!full.length) throw new Error("Models tab se koi GGUF model download karo.");
+  const want = full.find(m => m.name === S.localModel) || full.find(m => m.name === NI.loaded) || full[0];
+  if (NI.loaded === want.name) return;
+  st(`Loading ${want.name}…`);
+  await ncall("loadModel", [want.path, S.ctx || 2048, S.threads || NI.threads || 4], null);
+  S.localModel = want.name; save(); refreshNative(true);
+}
+async function nativeChat(messages) {
+  await ensureNativeLoaded();
+  const msgs = [{ role: "system", content: "Tum ek helpful assistant ho. User ki bhasha (Hinglish/Hindi/English) mein chhote, saaf jawab do." }, ...messages.filter(m => m.role !== "system")];
+  let acc = "";
+  await ncall("generateStream", [JSON.stringify({ mode: "local", messages: msgs, max_tokens: S.maxTok || 512, temperature: 0.7 })], ev => {
+    if (ev.type === "token") { acc += ev.text; const b = window.__wait && window.__wait.querySelector(".m.ai"); if (b) { b.textContent = acc; $("cb").scrollTop = $("cb").scrollHeight; } }
+  });
+  return { content: acc };
+}
+function pickProvider(prompt = "") {
+  const lp = localProv();
+  if (!navigator.onLine && lp) return lp;
+  if (!S.autoMode && S.selectedId) {
+    const manual = allProviders().find(p => p.id === S.selectedId);
+    if (manual) return manual;
+  }
+  const isCode = /\b(code|bug|debug|kotlin|html|js|python|sql|git|termux|shader|physics)\b/i.test(prompt);
+  if (S.preferLocal && lp && NI.loaded && prompt.length > 0 && prompt.length < 400 && !isCode && !/ppt|excel|xlsx|slide|whatsapp|call|sms|email/i.test(prompt)) return lp;
+  if (isCode) {
+    const coder = S.providers.find(p => p.kind === "code");
+    if (coder) return coder;
+  }
+  return S.providers.find(p => p.kind === "chat" && p.def) || S.providers.find(p => p.kind === "chat") || lp;
+}
+
+function syncModelBar() {
+  $("autoModeBtn").classList.toggle("on", !!S.autoMode);
+  const sel = $("hdrModelSel"), list = allProviders();
+  sel.innerHTML = list.length
+    ? list.map(p => `<option value="${esc(p.id)}" ${p.id === S.selectedId ? "selected" : ""}>${esc(p.name)} · ${esc(String(p.model).split("/").pop())}</option>`).join("")
+    : `<option value="">No model</option>`;
+  sel.disabled = !!S.autoMode || !list.length;
+}
+$("autoModeBtn").onclick = () => { S.autoMode = !S.autoMode; save(); syncModelBar(); st(); };
+$("hdrModelSel").onchange = () => { S.selectedId = $("hdrModelSel").value; save(); st(); };
+
+const st = t => {
+  const p = pickProvider("");
+  const modeTag = S.autoMode ? "Auto" : "Manual";
+  $("st").textContent = t || (p ? `${modeTag} · ${p.name}` : "Setup mein API key jodo");
+};
+
+// Drawer & Tabs
+const setDrawer = open => { $("sidebar").classList.toggle("open", open); $("backdrop").classList.toggle("show", open); };
+$("openSb").onclick = () => setDrawer(true);
+$("closeSb").onclick = () => setDrawer(false);
+$("backdrop").onclick = () => setDrawer(false);
+function show(t) {
+  document.querySelectorAll("[data-nav] button,.pn").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(`[data-nav] [data-t="${t}"]`).forEach(x => x.classList.add("on"));
+  $("p-" + t).classList.add("on"); setDrawer(false); if (t === "models" && typeof renderModelsTab === "function") renderModelsTab();
+}
+document.querySelectorAll("[data-nav] button").forEach(b => { b.onclick = () => show(b.dataset.t); });
+
+// Chats
+function ensureActiveChat() {
+  if (!S.activeChatId || !S.chats.find(c => c.id === S.activeChatId)) {
+    const c = { id: String(Date.now()), title: "Naya Chat", messages: [] };
+    S.chats.unshift(c); S.activeChatId = c.id; save();
+  }
+}
+const getActiveChat = () => S.chats.find(c => c.id === S.activeChatId);
+function renderChatList() {
+  const box = $("recentChats");
+  box.innerHTML = S.chats.slice(0, 25).map(c => `<div class="chat-item ${c.id === S.activeChatId ? "active" : ""}" data-cid="${esc(c.id)}">${esc(c.title)}</div>`).join("") || `<div class="mu" style="padding:8px 12px">Koi chat nahi</div>`;
+  box.querySelectorAll("[data-cid]").forEach(el => { el.onclick = () => { S.activeChatId = el.dataset.cid; save(); renderChatList(); renderChat(); setDrawer(false); }; });
+}
+$("newChat").onclick = () => { const c = { id: String(Date.now()), title: "Naya Chat", messages: [] }; S.chats.unshift(c); S.activeChatId = c.id; save(); renderChatList(); renderChat(); setDrawer(false); };
+
+function add(role, text, keep = true) {
+  const row = document.createElement("div"); row.className = "msg-row";
+  if (role === "user") row.innerHTML = `<div class="m user">${esc(text)}</div>`;
+  else if (role === "tool") row.innerHTML = `<div class="m tool">${esc(text)}</div>`;
+  else row.innerHTML = `<div class="ai-wrap"><div class="ai-avatar">✦</div><div class="m ai">${md(text)}</div></div>`;
+  $("cb").appendChild(row); $("cb").scrollTop = $("cb").scrollHeight;
+  if (keep) {
+    const c = getActiveChat();
+    if (c) {
+      c.messages.push({ role, text });
+      const u = c.messages.find(m => m.role === "user");
+      if (u) { c.title = u.text.slice(0, 32); $("chatTitle").textContent = c.title; }
+      save(); renderChatList();
+    }
+  }
+  return row;
+}
+
+function addDownloadCard(label, fname, blob, targetSlot = null) {
+  const url = URL.createObjectURL(blob);
+  const html = `<div class="action-card" style="${targetSlot ? "margin-left:0" : ""}">
+    <span>⬇ <b>${esc(fname)}</b> <span class="mu">(${esc(label)})</span></span>
+    <a class="b p" href="${url}" download="${esc(fname)}">Download File</a>
+  </div>`;
+  if (targetSlot) {
+    targetSlot.innerHTML = html;
+  } else {
+    const row = document.createElement("div"); row.className = "msg-row"; row.innerHTML = html;
+    $("cb").appendChild(row); $("cb").scrollTop = $("cb").scrollHeight;
+  }
+  // Best-effort auto trigger (may be blocked in some Android WebViews; card button always works)
+  const a = document.createElement("a"); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function addActionCard(label, btnText, href) {
+  const row = document.createElement("div"); row.className = "msg-row";
+  row.innerHTML = `<div class="action-card"><span>${esc(label)}</span><a class="b p" href="${esc(href)}" target="_blank" rel="noopener">${esc(btnText)}</a></div>`;
+  $("cb").appendChild(row); $("cb").scrollTop = $("cb").scrollHeight;
+}
+
+function renderChat() {
+  $("cb").innerHTML = "";
+  const c = getActiveChat();
+  if (!c || !c.messages.length) {
+    const h = document.createElement("div"); h.className = "hero";
+    h.innerHTML = `<div class="hero-title">Namaste, kya kaam karoon?</div><div class="hero-sub">Auto routing + model switcher + reliable .PPTX/.XLSX download + Live voice.</div><div class="sg"></div>`;
+    [
+      "Open-world 3D racing game par 5 slides ki PPT banao",
+      "Game development roadmap ka Excel banao",
+      "9876543210 par WhatsApp message ready karo",
+      "Live voice chat start karo"
+    ].forEach((s, i) => {
+      const b = document.createElement("button"); b.className = "prompt-card"; b.textContent = s;
+      b.onclick = () => i === 3 ? startLiveMode() : ask(s);
+      h.querySelector(".sg").appendChild(b);
+    });
+    $("cb").appendChild(h); return;
+  }
+  $("chatTitle").textContent = c.title;
+  c.messages.forEach(m => add(m.role, m.text, false));
+}
+
+// ---------- PPT & Excel: native offline export (saved to Downloads/PocketAgent) ----------
+function fileCard(kind, fname, spec, slot) {
+  const wrap = c => `<div class="action-card" style="${slot ? "margin-left:0" : ""}">${c}</div>`;
+  const holder = slot || (() => { const r = document.createElement("div"); r.className = "msg-row"; $("cb").appendChild(r); $("cb").scrollTop = $("cb").scrollHeight; return r; })();
+  if (!N) { holder.innerHTML = wrap("<span>Export sirf app ke andar chalta hai.</span>"); return; }
+  holder.innerHTML = wrap(`<span>⏳ <b>${esc(fname)}</b> <span class="mu">(ban rahi hai…)</span></span>`);
+  ncall("exportFile", [kind, JSON.stringify(spec), fname], null).then(r => {
+    holder.innerHTML = wrap(`<span>✅ <b>${esc(r.name)}</b> <span class="mu">Downloads/PocketAgent</span></span><button class="b p">Open</button>`);
+    holder.querySelector("button").onclick = () => N.openFile(r.uri, r.mime);
+  }).catch(e => { holder.innerHTML = wrap(`<span>Error: ${esc(e.message)}</span>`); });
+}
+async function buildPptBlob(title, slides, theme = "dark", slot = null) {
+  const deck = { title: title || "Presentation", theme, slides: [{ title: title || "Presentation", bullets: ["Generated by AI Agent"] }, ...(slides || []).map((s, i) => ({ title: s.title || `Slide ${i + 1}`, bullets: (s.bullets || ["Key point"]).map(String) }))] };
+  const fname = ((title || "presentation").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "_") || "presentation") + ".pptx";
+  fileCard("pptx", fname, deck, slot); return fname;
+}
+function buildExcelBlob(fileName, rows, slot = null) {
+  const data = rows && rows.length ? rows : [{ Note: "Empty" }];
+  const heads = [...new Set(data.flatMap(r => Object.keys(r)))];
+  const grid = [heads, ...data.map(r => heads.map(h => r[h] == null ? "" : typeof r[h] === "object" ? JSON.stringify(r[h]) : r[h]))];
+  const fname = ((fileName || "report").replace(/[^\w\-]+/g, "_") || "report") + ".xlsx";
+  fileCard("xlsx", fname, { sheet: "Sheet1", rows: grid }, slot); return fname;
+}
+
+// ---------- Tools ----------
+const TOOLS = [
+  {
+    type: "function",
+    function: {
+      name: "create_ppt",
+      description: "Generate a PowerPoint (.pptx) presentation from slides.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string" },
+          slides: { type: "array", items: { type: "object", properties: { title: { type: "string" }, bullets: { type: "array", items: { type: "string" } } } } },
+          theme: { type: "string", enum: ["dark", "indigo", "clean"] }
+        },
+        required: ["title", "slides"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "create_excel",
+      description: "Generate an Excel (.xlsx) spreadsheet from rows.",
+      parameters: {
+        type: "object",
+        properties: { filename: { type: "string" }, rows: { type: "array", items: { type: "object" } } },
+        required: ["filename", "rows"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "open_action",
+      description: "Create 1-tap Call, SMS, WhatsApp, or Email button.",
+      parameters: {
+        type: "object",
+        properties: {
+          type: { type: "string", enum: ["call", "sms", "whatsapp", "email"] },
+          target: { type: "string" },
+          message: { type: "string" },
+          subject: { type: "string" }
+        },
+        required: ["type", "target"]
+      }
+    }
+  }
+];
+
+async function execTool(name, args) {
+  if (name === "create_ppt") {
+    const f = await buildPptBlob(args.title || "Presentation", args.slides || [], args.theme || "dark");
+    return `PPT ready (${f}) — neeche Download File button dabao.`;
+  }
+  if (name === "create_excel") {
+    const f = buildExcelBlob(args.filename || "sheet", args.rows || []);
+    return `Excel ready (${f}) — neeche Download File button dabao.`;
+  }
+  if (name === "open_action") {
+    const num = String(args.target || "").replace(/[^\d+@.a-zA-Z_-]/g, "");
+    const msg = encodeURIComponent(args.message || "");
+    if (args.type === "call") { addActionCard(`📞 Call ${num}`, "Call Now", `tel:${num}`); return `Call card ready`; }
+    if (args.type === "sms") { addActionCard(`💬 SMS ${num}`, "Open SMS", `sms:${num}?body=${msg}`); return `SMS card ready`; }
+    if (args.type === "whatsapp") { addActionCard(`🟢 WhatsApp ${num}`, "Send on WhatsApp", `https://wa.me/${num.replace(/\+/g, "")}?text=${msg}`); return `WhatsApp card ready`; }
+    if (args.type === "email") { addActionCard(`✉️ Email ${num}`, "Open Mail", `mailto:${num}?subject=${encodeURIComponent(args.subject || "")}&body=${msg}`); return `Email card ready`; }
+  }
+  return "Done";
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// If the app is minimized, wait until it is visible again before (re)sending: Android kills sockets in background.
+const waitVisible = () => document.hidden
+  ? new Promise(r => { const f = () => { if (!document.hidden) { document.removeEventListener("visibilitychange", f); r(); } }; document.addEventListener("visibilitychange", f); })
+  : Promise.resolve();
+const retryable = e => [429, 500, 502, 503, 504].includes(e.status) || e.name === "AbortError" ||
+  /abort|failed to fetch|network|load failed|timeout|connection|reset|econn|resolve|unreachable|timed out|socket|unexpected end/i.test(e.message || "");
+
+async function callChatApi(p, messages, useTools = true) {
+  if (p.native) return nativeChat(messages);
+  const url = p.base.replace(/\/$/, "") + "/chat/completions";
+  const headers = { "Content-Type": "application/json", ...(p.key && p.key !== "local" ? { Authorization: "Bearer " + p.key } : {}) };
+  const once = async tools => {
+    const body = { model: p.model, messages, temperature: 0.5 };
+    if (tools && p.kind !== "offline") body.tools = TOOLS;
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 100000);
+    try {
+      const r = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { const e = new Error(d?.error?.message || d?.detail || "HTTP " + r.status); e.status = r.status; throw e; }
+      return d.choices?.[0]?.message || { content: "" };
+    } finally { clearTimeout(t); }
+  };
+  // up to 4 tries: 1.5s / 3s / 6s back-off; the last try drops tools (heavy for some models)
+  for (let i = 0; ; i++) {
+    try { await waitVisible(); return await once(useTools && i < 3); }
+    catch (e) {
+      if (i >= 3 || !retryable(e)) throw e;
+      st(`Retry ${i + 1}/3 · ${p.name}…`);
+      await sleep(1500 * 2 ** i);
+    }
+  }
+}
+
+let busy = false;
+async function ask(q, speakReply = true) {
+  if (busy) return "";
+  busy = true; ensureActiveChat(); add("user", q);
+  const c = getActiveChat();
+  const sys = { role: "system", content: "Tum ek smart Hinglish/English AI agent ho. PPT ke liye create_ppt, Excel ke liye create_excel, Call/SMS/WhatsApp/Email ke liye open_action call karo." };
+  const msgs = [sys, ...c.messages.slice(-10).map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }))];
+  const wait = add("ai", "Thinking...", false); window.__wait = wait;
+  try {
+    const activeP = pickProvider(q);
+    if (!activeP) throw new Error("Setup mein cloud API key ya Models tab se Local GGUF connect karo.");
+    st(`${S.autoMode ? "Auto" : "Manual"} · ${activeP.name}`);
+    let m;
+    try { m = await callChatApi(activeP, msgs, activeP.kind !== "offline"); }
+    catch (e) {   // Auto mode only: if this provider is down, silently try another chat/code model
+      const alt = S.autoMode ? S.providers.find(p => p.id !== activeP.id && p.kind !== "offline" && (p.kind === "chat" || p.kind === "code")) : null;
+      const lp = localProv();
+      if (!alt && !(S.autoMode && lp && !activeP.native)) throw e;
+      if (alt) { st(`${activeP.name} fail → ${alt.name}`); m = await callChatApi(alt, msgs, true); }
+      else { st(`${activeP.name} fail → on-device`); m = await callChatApi(lp, msgs, false); }
+    }
+    let reply = "";
+    if (m.tool_calls?.length) {
+      const done = [];
+      for (const tc of m.tool_calls) {
+        let args = {}; try { args = JSON.parse(tc.function.arguments || "{}"); } catch {}
+        add("tool", `⚡ ${tc.function.name}`, false);
+        done.push(await execTool(tc.function.name, args));
+      }
+      reply = done.join("\n");
+    } else {
+      reply = (m.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim() || "Ho gaya.";
+    }
+    wait.remove(); add("ai", reply);
+    if (speakReply) await speakText(reply);
+    return reply;
+  } catch (e) {
+    wait.remove(); add("ai", "Error: " + e.message);
+    return "";
+  } finally { busy = false; st(); }
+}
+
+$("send").onclick = () => { const q = $("in").value.trim(); if (!q) return; $("in").value = ""; ask(q, S.voiceOut); };
+$("in").addEventListener("keydown", e => { if (e.key === "Enter") { const q = $("in").value.trim(); if (!q) return; $("in").value = ""; ask(q, S.voiceOut); } });
+
+// Voice & Live Mode
+function speakText(text) {
+  if (!S.voiceOut && !liveActive) return Promise.resolve();
+  const t = String(text).replace(/```[\s\S]*?```/g, " ").replace(/[*#_`]/g, "").slice(0, 700);
+  if (N) return ncall("speak", [t, "hi-IN"], null).catch(() => {});
+  return new Promise(resolve => {
+    if (!("speechSynthesis" in window)) return resolve();
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "hi-IN"; u.onend = resolve; u.onerror = resolve; speechSynthesis.speak(u); } catch { resolve(); }
+  });
+}
+const SR = N ? NativeSR : (window.SpeechRecognition || window.webkitSpeechRecognition);
+let rec = null, listening = false, liveActive = false;
+function initRec() {
+  if (!SR || rec) return;
+  rec = new SR(); rec.lang = "hi-IN"; rec.interimResults = true;
+  rec.onstart = () => { listening = true; $("mic").classList.add("on"); if (liveActive) { $("liveState").textContent = "Sun raha hoon..."; $("liveOrb").classList.remove("speaking"); } };
+  rec.onresult = async e => {
+    let txt = ""; for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    if (liveActive) $("liveCaption").textContent = txt; else $("in").value = txt;
+    if (e.results[e.results.length - 1].isFinal) {
+      const q = txt.trim(); $("in").value = ""; if (!q) return;
+      if (liveActive) {
+        try { rec.stop(); } catch {}
+        $("liveState").textContent = "Soch raha hoon...";
+        const ans = await ask(q, false);
+        if (liveActive && ans) { $("liveState").textContent = "Bol raha hoon..."; $("liveCaption").textContent = ans; $("liveOrb").classList.add("speaking"); await speakText(ans); }
+        if (liveActive) setTimeout(() => { if (liveActive) try { rec.start(); } catch {} }, 250);
+      } else ask(q, S.voiceOut);
+    }
+  };
+  rec.onend = () => { listening = false; $("mic").classList.remove("on"); if (liveActive && !busy) setTimeout(() => { if (liveActive && !busy && !listening) try { rec.start(); } catch {} }, 350); };
+}
+function startLiveMode() { initRec(); if (!rec) return alert("Live voice supported nahi."); liveActive = true; $("liveModeBtn").classList.add("active"); $("liveOverlay").classList.add("show"); try { rec.start(); } catch {} }
+function stopLiveMode() { liveActive = false; $("liveModeBtn").classList.remove("active"); $("liveOverlay").classList.remove("show"); try { if (rec) rec.stop(); } catch {} try { N ? N.stopSpeaking() : speechSynthesis.cancel(); } catch {} }
+$("liveModeBtn").onclick = () => liveActive ? stopLiveMode() : startLiveMode();
+$("endLiveBtn").onclick = stopLiveMode;
+$("mic").onclick = () => { initRec(); if (!rec) return alert("Voice supported nahi."); listening ? rec.stop() : rec.start(); };
+$("vo").onclick = () => { S.voiceOut = !S.voiceOut; $("vo").textContent = S.voiceOut ? "🔊" : "🔇"; save(); };
+
+// Slides & Excel Tab
+$("genPptBtn").onclick = async () => {
+  const topic = $("pptTopic").value.trim(), count = Math.max(3, Math.min(15, Number($("pptCount").value || 6))), theme = $("pptTheme").value;
+  if (!topic) { $("pptStatus").textContent = "Topic likho."; return; }
+  const p = pickProvider(topic); if (!p) { $("pptStatus").textContent = "Setup mein model jodo."; return; }
+  $("pptStatus").textContent = "AI slides bana raha hai...";
+  try {
+    const m = await callChatApi(p, [
+      { role: "system", content: "Return ONLY valid JSON: {\"title\":\"...\",\"slides\":[{\"title\":\"...\",\"bullets\":[\"...\",\"...\"]}]}" },
+      { role: "user", content: `Create a ${count}-slide presentation on: ${topic}.` }
+    ], false);
+    const json = JSON.parse((m.content || "").replace(/```json|```/g, "").trim());
+    const f = await buildPptBlob(json.title || topic, json.slides || [], theme, $("pptCardSlot"));
+    $("pptStatus").textContent = `Ready: ${f}`;
+  } catch (e) { $("pptStatus").textContent = "Error: " + e.message; }
+};
+$("genXlsBtn").onclick = async () => {
+  const topic = $("xlsTopic").value.trim(); if (!topic) { $("xlsStatus").textContent = "Topic likho."; return; }
+  const p = pickProvider(topic); if (!p) { $("xlsStatus").textContent = "Setup mein model jodo."; return; }
+  $("xlsStatus").textContent = "AI Excel bana raha hai...";
+  try {
+    const m = await callChatApi(p, [
+      { role: "system", content: "Return ONLY valid JSON array of flat objects." },
+      { role: "user", content: `Create Excel rows for: ${topic}` }
+    ], false);
+    const rows = JSON.parse((m.content || "").replace(/```json|```/g, "").trim());
+    const f = buildExcelBlob(topic.slice(0, 24), Array.isArray(rows) ? rows : [rows], $("xlsCardSlot"));
+    $("xlsStatus").textContent = `Ready: ${f}`;
+  } catch (e) { $("xlsStatus").textContent = "Error: " + e.message; }
+};
+
+// Models (on-device GGUF manager)
+const fmtMb = n => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : Math.round(n / 1048576) + " MB";
+function ramBadge(sizeMb) {
+  const need = Math.round(sizeMb * 1.12 + ((S.ctx || 2048) / 1024) * 110), avail = NI.availRamMb || 0;
+  const cls = need < avail * 0.6 ? "ok" : need < avail * 0.9 ? "warn" : "bad";
+  const t = cls === "ok" ? "✅ Fit ho jayega" : cls === "warn" ? "⚠️ Tight, baaki apps band karo" : "⛔ Free RAM ke liye bada";
+  return `<div class="mu" style="color:${cls === "ok" ? "var(--ok)" : cls === "warn" ? "#fbbf24" : "var(--danger)"}">${t} · ~${need} MB chahiye (free ${avail} / ${NI.totalRamMb || "?"} MB)</div>`;
+}
+function dlRow(repo, file, size, tagText) {
+  const d = document.createElement("div"); d.className = "it"; d.style.flexWrap = "wrap";
+  d.innerHTML = `<div style="flex:1;min-width:200px"><b style="word-break:break-all">${esc(file.split("/").pop())}</b> <span class="tag">${size ? fmtMb(size) : esc(tagText || "?")}</span>${size ? ramBadge(size / 1048576) : ""}<div class="pbar" style="display:none;margin-top:6px"><i></i></div><div class="mu dst"></div></div><div class="row"><button class="b p go">Download</button><button class="b cn" style="display:none">Cancel</button></div>`;
+  const go = d.querySelector(".go"), cn = d.querySelector(".cn"), bar = d.querySelector(".pbar"), fill = bar.firstElementChild, ds = d.querySelector(".dst");
+  if (!N) { go.disabled = true; ds.textContent = "App ke andar hi chalega."; }
+  go.onclick = async () => {
+    go.disabled = true; bar.style.display = ""; cn.style.display = ""; ds.textContent = "Starting…";
+    const p = ncall("downloadModel", [repo, file, size || 0], ev => { if (ev.type === "progress") { fill.style.width = Math.max(ev.pct, 0) + "%"; ds.textContent = `${ev.pct}% · ${fmtMb(ev.done)} / ${fmtMb(ev.total)}`; } });
+    cn.onclick = () => N.cancelDownload(p.id);
+    try {
+      const r = await p;
+      if (r.type === "cancelled") { ds.textContent = "Cancel hua. Dobara dabao to wahin se resume hoga."; go.textContent = "Resume"; }
+      else { ds.textContent = "✅ Download ho gaya"; fill.style.width = "100%"; go.textContent = "Done"; renderInstalled(); syncModelBar(); st(); }
+    } catch (e) { ds.textContent = e.message; go.textContent = "Retry / Resume"; }
+    if (go.textContent !== "Done") go.disabled = false; cn.style.display = "none";
+  };
+  return d;
+}
+function renderInstalled() {
+  refreshNative(true);
+  const box = $("instModels"); if (!box) return;
+  $("engStatus").textContent = `${NI.loaded ? "🟢 Loaded: " + NI.loaded + " (ctx " + NI.loadedCtx + ")" : "⚪ Koi model loaded nahi"} · RAM free ${NI.availRamMb || "?"} / ${NI.totalRamMb || "?"} MB · storage free ${NI.freeDiskMb || "?"} MB · ${NI.online ? "online" : "offline"}${N ? "" : " · (browser mode)"}`;
+  const full = NMODELS.filter(m => !m.partial);
+  box.innerHTML = full.length ? "" : '<div class="mu">Koi model nahi. Neeche se download karo (Qwen2.5-1.5B Q4_K_M achha start hai).</div>';
+  full.forEach(m => {
+    const d = document.createElement("div"); d.className = "it"; d.style.flexWrap = "wrap";
+    d.innerHTML = `<div style="flex:1;min-width:200px"><b style="word-break:break-all">${esc(m.name)}</b> <span class="tag">${m.sizeMb} MB</span>${m.loaded ? ' <span class="tag" style="background:var(--ok);color:#04110c">Loaded</span>' : ""}${ramBadge(m.sizeMb)}</div><div class="row wrap"><button class="b p" data-a="use">${m.loaded ? "Selected" : "Use &amp; Load"}</button>${m.loaded ? '<button class="b" data-a="unload">Unload</button>' : ""}<button class="b" data-a="del">Delete</button></div>`;
+    d.querySelector('[data-a="use"]').onclick = async e => { e.target.textContent = "Loading…"; S.localModel = m.name; save(); try { await ensureNativeLoaded(); } catch (x) { alert(x.message); } renderInstalled(); syncModelBar(); st(); };
+    const ul = d.querySelector('[data-a="unload"]'); if (ul) ul.onclick = () => { N.unloadModel(); setTimeout(() => { renderInstalled(); st(); }, 500); };
+    d.querySelector('[data-a="del"]').onclick = () => { if (confirm(m.name + " delete karein?")) { if (!N.deleteModel(m.name)) alert("Pehle model Unload karo."); renderInstalled(); syncModelBar(); st(); } };
+    box.appendChild(d);
+  });
+  NMODELS.filter(m => m.partial).forEach(m => box.insertAdjacentHTML("beforeend", `<div class="it"><div><b>${esc(m.name)}</b><div class="mu">Adhura download (${m.sizeMb} MB). Neeche dobara Download dabao, resume ho jayega.</div></div></div>`));
+}
+function renderRecommended() {
+  const box = $("recModels"); box.innerHTML = "";
+  RECOMMENDED.forEach(m => box.appendChild(dlRow(m.repo, m.file, 0, m.size + " · " + m.ram)));
+}
+function renderModelsTab() {
+  $("ctxSel").value = String(S.ctx || 2048); $("thrIn").value = S.threads || ""; $("prefLocal").checked = !!S.preferLocal;
+  renderInstalled();
+}
+$("ctxSel").onchange = () => { S.ctx = +$("ctxSel").value; save(); renderInstalled(); };
+$("thrIn").onchange = () => { S.threads = Math.max(0, Math.min(8, +$("thrIn").value || 0)); save(); };
+$("prefLocal").onchange = () => { S.preferLocal = $("prefLocal").checked; save(); };
+$("hfSearchBtn").onclick = async () => {
+  const q = $("hfQuery").value.trim(); if (!q) return;
+  if (!N) { $("hfStatus").textContent = "App ke andar hi chalega."; return; }
+  $("hfStatus").textContent = "Searching…"; $("hfResults").innerHTML = "";
+  try {
+    const r = await ncall("searchModels", [q + " gguf"], null);
+    $("hfStatus").textContent = r.data.length ? "" : "Kuch nahi mila.";
+    r.data.forEach(m => {
+      const d = document.createElement("div"); d.className = "it"; d.style.flexWrap = "wrap";
+      d.innerHTML = `<div style="flex:1;min-width:200px"><b style="word-break:break-all">${esc(m.id)}</b><div class="mu">⬇ ${Number(m.downloads).toLocaleString()}</div></div><button class="b">Files</button><div class="files" style="width:100%;display:flex;flex-direction:column;gap:8px"></div>`;
+      d.querySelector("button").onclick = () => showFiles(m.id, d.querySelector(".files"));
+      $("hfResults").appendChild(d);
+    });
+  } catch (e) { $("hfStatus").textContent = e.message; }
+};
+async function showFiles(repo, box) {
+  if (box.dataset.open) { box.innerHTML = ""; delete box.dataset.open; return; }
+  box.dataset.open = 1; box.innerHTML = '<div class="mu">Loading…</div>';
+  try {
+    const r = await ncall("repoFiles", [repo], null); box.innerHTML = "";
+    if (!r.data.length) box.innerHTML = '<div class="mu">Single-file GGUF nahi mila.</div>';
+    r.data.sort((a, z) => a.size - z.size).forEach(f => box.appendChild(dlRow(repo, f.name, f.size)));
+  } catch (e) { box.innerHTML = `<div class="mu">${esc(e.message)}</div>`; }
+}
+H["__events"] = ev => {
+  if (ev.type === "unloaded") { refreshNative(true); st("Model unload hua (" + ev.reason + ") RAM bachane ke liye."); setTimeout(st, 4000); if ($("p-models").classList.contains("on")) renderInstalled(); }
+};
+window.onNativeBack = () => {
+  if ($("liveOverlay").classList.contains("show")) { stopLiveMode(); return true; }
+  if ($("sidebar").classList.contains("open")) { setDrawer(false); return true; }
+  return false;
+};
+
+function renderProviders() {
+  $("pl").innerHTML = S.providers.map((p, i) => `<div class="it"><div><b>${esc(p.name)}</b> <span class="tag">${esc(p.kind)}</span><div class="mu">${esc(p.model)}</div></div><button class="b" data-x="${i}">✕</button></div>`).join("") || `<div class="mu">Koi provider nahi.</div>`;
+  $("pl").querySelectorAll("[data-x]").forEach(b => { b.onclick = () => { S.providers.splice(+b.dataset.x, 1); save(); renderProviders(); syncModelBar(); st(); }; });
+}
+$("pre").innerHTML = Object.keys(PRESETS).map(k => `<option>${esc(k)}</option>`).join("");
+const fillPre = () => { const p = PRESETS[$("pre").value]; $("pb").value = p.base; $("pm").value = p.model; $("pkd").value = p.kind; };
+$("pre").onchange = fillPre; fillPre();
+$("ps").onclick = () => {
+  const kind = $("pkd").value, base = $("pb").value.trim(), model = $("pm").value.trim(), key = $("pk").value.trim() || (kind === "offline" ? "local" : "");
+  if (!base || !model || (kind !== "offline" && !key)) { $("pst").textContent = "Base URL, model aur key chahiye."; return; }
+  const item = { id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 5), name: PRESETS[$("pre").value].vendor, kind, base, model, key, def: kind === "chat" };
+  if (kind === "chat") S.providers.forEach(x => { if (x.kind === "chat") x.def = false; });
+  S.providers.push(item); S.selectedId = item.id; save(); renderProviders(); syncModelBar(); st(); $("pk").value = ""; $("pst").textContent = "Saved!";
+};
+$("ex").onclick = async () => {
+  const json = JSON.stringify(S, null, 2);
+  if (N) { try { const r = await ncall("saveText", ["agent_backup.json", "application/json", json], null); alert("Saved: Downloads/PocketAgent/" + r.name); } catch (e) { alert(e.message); } return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = "agent_backup.json"; a.click();
+};
+$("im").onchange = async e => { const f = e.target.files?.[0]; if (!f) return; try { localStorage.setItem(KEY, await f.text()); location.reload(); } catch { alert("Invalid backup."); } };
+$("cc").onclick = () => { const c = getActiveChat(); if (c) { c.messages = []; save(); renderChat(); } };
+
+refreshNative(true); ensureActiveChat(); renderChatList(); renderChat(); renderRecommended(); renderProviders(); syncModelBar(); st();
+</script>
+</body>
+</html>
